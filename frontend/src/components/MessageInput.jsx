@@ -50,7 +50,7 @@ export default function MessageInput({
 
             className="
                 border-t
-                bg-white
+                bg-slate-900
                 p-3
                 sm:p-4
                 flex
@@ -69,15 +69,15 @@ export default function MessageInput({
                 className="
                     flex-1
                     border
-                    border-gray-300
+                    border-slate-600
                     rounded-xl
                     px-4
                     py-3
                     resize-none
                     outline-none
                     focus:ring-2
-                    focus:ring-blue-500
-                    focus:border-blue-500
+                    focus:ring-indigo-500
+                    focus:border-indigo-500
                     text-sm
                     sm:text-base
                 "
@@ -111,9 +111,9 @@ export default function MessageInput({
                 disabled={loading || !text.trim()}
 
                 className="
-                    bg-blue-600
-                    hover:bg-blue-700
-                    disabled:bg-gray-400
+                    bg-indigo-600
+                    hover:bg-indigo-700
+                    disabled:bg-slate-700
                     disabled:cursor-not-allowed
                     transition
                     text-white

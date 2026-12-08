@@ -1,185 +1,185 @@
-import os
-from pypdf import PdfReader
-import docx
-from pptx import Presentation
-from google import genai
-from google.genai import types
-from config import GEMINI_API_KEY, GEMINI_MODEL
+from __future__ import annotations
 
-def read_pdf(file_path):
+import logging
+import os
+from contextlib import nullcontext
+from threading import Lock
+from typing import Any, Dict, List
+
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types
+from pypdf import PdfReader
+
+try:
+    from pypdf._configuration import apply_configuration as _pypdf_apply_configuration
+except ImportError:
+    _pypdf_apply_configuration = None
+
+from config import (
+    GEMINI_API_KEY,
+    GEMINI_EMBEDDING_TIMEOUT_MS,
+    GEMINI_MODEL,
+    MAX_PDF_EXTRACTED_CHARS,
+    MAX_PDF_PAGES,
+)
+from providers.base_provider import ProviderRateLimitError, ProviderTimeoutError
+
+LOGGER = logging.getLogger(__name__)
+
+# Tighter pypdf decompression & work bounds to mitigate PDF zip-bomb resource exhaustion
+_MAX_DECOMPRESSED_STREAM_BYTES = 25_000_000
+
+
+def _bounded_pdf_context():
+    if _pypdf_apply_configuration is None:
+        return nullcontext()
+    return _pypdf_apply_configuration(
+        maximum_declared_stream_length=_MAX_DECOMPRESSED_STREAM_BYTES,
+        array_based_stream_maximum_output_length=_MAX_DECOMPRESSED_STREAM_BYTES,
+        jbig2_maximum_output_length=_MAX_DECOMPRESSED_STREAM_BYTES,
+        lzw_maximum_output_length=_MAX_DECOMPRESSED_STREAM_BYTES,
+        run_length_maximum_output_length=_MAX_DECOMPRESSED_STREAM_BYTES,
+        zlib_maximum_output_length=_MAX_DECOMPRESSED_STREAM_BYTES,
+        brotli_maximum_output_length=_MAX_DECOMPRESSED_STREAM_BYTES,
+        image_maximum_buffer_size=_MAX_DECOMPRESSED_STREAM_BYTES,
+        stream_decoding_work_maximum_length=100_000_000,
+    )
+
+_client_lock = Lock()
+_genai_client: genai.Client | None = None
+
+
+def get_genai_client() -> genai.Client:
     """
-    Reads a PDF page by page and returns text and page numbers.
-    Falls back to Gemini API OCR if text is empty or parsing fails.
+    Returns a cached Gemini API client configured with explicit HTTP timeouts
+    and SDK auto-retries disabled (single-layer bounded retries happen at call sites).
     """
-    pages = []
-    file_name = os.path.basename(file_path)
+    global _genai_client
+    if _genai_client is not None:
+        return _genai_client
+
+    if not GEMINI_API_KEY:
+        raise ValueError("GEMINI_API_KEY is not set in environment.")
+
+    with _client_lock:
+        if _genai_client is None:
+            _genai_client = genai.Client(
+                api_key=GEMINI_API_KEY,
+                http_options=types.HttpOptions(
+                    timeout=GEMINI_EMBEDDING_TIMEOUT_MS,
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                ),
+            )
+        return _genai_client
+
+
+def read_pdf(file_path: str, display_name: str | None = None) -> List[Dict[str, Any]]:
+    """
+    Reads a PDF page by page within configurable page and extracted-character bounds.
+    Rejects encrypted, empty, oversized, or malformed PDFs safely.
+    Falls back to Gemini PDF OCR if no selectable text is extracted.
+    """
+    pages: List[Dict[str, Any]] = []
+    file_name = display_name or os.path.basename(file_path)
 
     try:
-        reader = PdfReader(file_path)
-        for page_number, page in enumerate(reader.pages, start=1):
-            extracted = page.extract_text()
-            if extracted and extracted.strip():
-                pages.append({
-                    "file": file_name,
-                    "page": page_number,
-                    "text": extracted
-                })
-    except Exception as e:
-        print(f"pypdf extraction failed for {file_name}, falling back to Gemini OCR: {e}")
+        with _bounded_pdf_context():
+            reader = PdfReader(file_path)
+            if reader.is_encrypted:
+                raise ValueError("Encrypted or password-protected PDFs are not supported.")
 
-    # Fall back to Gemini PDF OCR if no selectable text was found
+            page_count = len(reader.pages)
+            if page_count == 0:
+                raise ValueError("The uploaded PDF contains no pages.")
+
+            if page_count > MAX_PDF_PAGES:
+                raise ValueError(
+                    f"PDF exceeds the maximum allowed limit of {MAX_PDF_PAGES} pages."
+                )
+
+            total_chars = 0
+            for page_number, page in enumerate(reader.pages, start=1):
+                extracted = page.extract_text()
+                if extracted and extracted.strip():
+                    total_chars += len(extracted)
+                    if total_chars > MAX_PDF_EXTRACTED_CHARS:
+                        raise ValueError(
+                            f"Extracted PDF text exceeds the maximum allowed limit of {MAX_PDF_EXTRACTED_CHARS:,} characters."
+                        )
+                    pages.append({
+                        "file": file_name,
+                        "page": page_number,
+                        "text": extracted,
+                    })
+    except ValueError:
+        raise
+    except MemoryError as exc:
+        LOGGER.warning("pypdf memory limit exceeded for %s", file_name)
+        raise ValueError("The uploaded PDF is too complex to process safely.") from exc
+    except Exception as exc:
+        LOGGER.warning("pypdf extraction failed for %s: %s", file_name, type(exc).__name__)
+        raise ValueError("The uploaded file is corrupted or not a readable PDF.") from exc
+
+    # Fall back to Gemini PDF OCR only if no selectable text was found (e.g. scanned PDF)
     if not pages:
-        print(f"No selectable text found in {file_name}. Performing Gemini PDF OCR...")
         if not GEMINI_API_KEY:
-            raise ValueError("GEMINI_API_KEY is not set in environment. OCR fallback requires a Gemini API key.")
+            raise ValueError(
+                "No selectable text was found in the PDF, and GEMINI_API_KEY is not configured for OCR."
+            )
 
         with open(file_path, "rb") as f:
             pdf_bytes = f.read()
 
         try:
-            client = genai.Client(api_key=GEMINI_API_KEY)
+            client = get_genai_client()
             response = client.models.generate_content(
                 model=GEMINI_MODEL,
                 contents=[
                     types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"),
-                    "Extract all text from this PDF document verbatim. Return it page-by-page or section-by-section. Do not summarize, explain, or edit the content."
-                ]
+                    "Extract all text from this PDF document verbatim. Return it page-by-page or section-by-section. Do not summarize, explain, or edit the content.",
+                ],
+                config=types.GenerateContentConfig(
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+                    http_options=types.HttpOptions(
+                        timeout=30000,
+                        retry_options=types.HttpRetryOptions(attempts=1),
+                    ),
+                ),
             )
             text = response.text or ""
+            if len(text) > MAX_PDF_EXTRACTED_CHARS:
+                raise ValueError(
+                    f"Extracted PDF text exceeds the maximum allowed limit of {MAX_PDF_EXTRACTED_CHARS:,} characters."
+                )
             if text.strip():
                 pages.append({
                     "file": file_name,
                     "page": 1,
-                    "text": text
+                    "text": text,
                 })
+        except ValueError:
+            raise
+        except genai_errors.APIError as ocr_err:
+            LOGGER.warning("Gemini PDF OCR failed for %s: %s", file_name, type(ocr_err).__name__)
+            if getattr(ocr_err, "code", None) == 429:
+                raise ProviderRateLimitError(
+                    "AI provider rate limit reached during PDF OCR. Please try again shortly."
+                ) from ocr_err
+            raise RuntimeError("Failed to extract text from scanned PDF.") from ocr_err
+        except TimeoutError as ocr_err:
+            LOGGER.warning("Gemini PDF OCR timed out for %s", file_name)
+            raise ProviderTimeoutError("PDF OCR timed out. Please try again.") from ocr_err
         except Exception as ocr_err:
-            print(f"Gemini PDF OCR failed for {file_name}: {ocr_err}")
-            raise RuntimeError(f"Failed to extract text from PDF: both local parsing and cloud OCR failed. OCR Error: {ocr_err}")
+            LOGGER.warning("Gemini PDF OCR failed for %s: %s", file_name, type(ocr_err).__name__)
+            raise RuntimeError("Failed to extract text from scanned PDF.") from ocr_err
 
     return pages
 
-def read_docx(file_path):
-    """
-    Reads a Word Document (.docx) and returns it as a single page.
-    """
-    doc = docx.Document(file_path)
-    file_name = os.path.basename(file_path)
-    
-    full_text = []
-    for para in doc.paragraphs:
-        if para.text.strip():
-            full_text.append(para.text)
-            
-    text = "\n".join(full_text)
-    if not text.strip():
-        return []
-        
-    return [{
-        "file": file_name,
-        "page": 1,
-        "text": text
-    }]
 
-def read_pptx(file_path):
-    """
-    Reads a PowerPoint Presentation (.pptx) slide by slide.
-    """
-    prs = Presentation(file_path)
-    pages = []
-    file_name = os.path.basename(file_path)
-
-    for slide_number, slide in enumerate(prs.slides, start=1):
-        slide_text = []
-        for shape in slide.shapes:
-            if hasattr(shape, "text") and shape.text.strip():
-                slide_text.append(shape.text)
-        
-        text = "\n".join(slide_text)
-        if text.strip():
-            pages.append({
-                "file": file_name,
-                "page": slide_number,
-                "text": text
-            })
-    return pages
-
-def read_txt(file_path):
-    """
-    Reads a plain text file (.txt).
-    """
-    file_name = os.path.basename(file_path)
-    try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            text = f.read()
-    except UnicodeDecodeError:
-        with open(file_path, "r", encoding="latin-1") as f:
-            text = f.read()
-
-    if not text.strip():
-        return []
-        
-    return [{
-        "file": file_name,
-        "page": 1,
-        "text": text
-    }]
-
-def read_image_ocr(file_path):
-    """
-    Uses Gemini API to perform OCR on images.
-    Supports PNG, JPG, JPEG, WEBP.
-    """
-    if not GEMINI_API_KEY:
-        raise ValueError("GEMINI_API_KEY is not set in your .env file. Image OCR requires a Gemini API key.")
-
-    file_name = os.path.basename(file_path)
-    ext = os.path.splitext(file_path)[1].lower()
-    
-    mime_type = "image/png"
-    if ext in [".jpg", ".jpeg"]:
-        mime_type = "image/jpeg"
-    elif ext == ".webp":
-        mime_type = "image/webp"
-
-    with open(file_path, "rb") as f:
-        image_bytes = f.read()
-
-    try:
-        client = genai.Client(api_key=GEMINI_API_KEY)
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=[
-                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-                "Perform OCR on this image. Extract all text verbatim and preserve paragraphs. Do not add any summary, explanation, or comments. Just return the text found."
-            ]
-        )
-        text = response.text or ""
-        if not text.strip():
-            return []
-            
-        return [{
-            "file": file_name,
-            "page": 1,
-            "text": text
-        }]
-    except Exception as e:
-        print(f"IMAGE OCR ERROR: Failed to parse image using Gemini. Details: {e}")
-        raise RuntimeError(f"OCR failed for image {file_name}: {e}")
-
-def read_document(file_path):
-    """
-    Unified entrypoint to read any supported document.
-    """
+def read_document(file_path: str, display_name: str | None = None) -> List[Dict[str, Any]]:
+    """Unified entrypoint to read supported PDF documents."""
     ext = os.path.splitext(file_path)[1].lower()
     if ext == ".pdf":
-        return read_pdf(file_path)
-    elif ext == ".docx":
-        return read_docx(file_path)
-    elif ext == ".pptx":
-        return read_pptx(file_path)
-    elif ext == ".txt":
-        return read_txt(file_path)
-    elif ext in [".png", ".jpg", ".jpeg", ".webp"]:
-        return read_image_ocr(file_path)
-    else:
-        raise ValueError(f"Unsupported file extension '{ext}'")
+        return read_pdf(file_path, display_name=display_name)
+    raise ValueError("Only PDF documents are supported.")

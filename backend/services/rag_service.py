@@ -1,152 +1,167 @@
-import logging
-import os
+from __future__ import annotations
 
-from core.app_state import app_state
-from embeddings import create_embeddings
-from faiss_db import create_faiss_index
-from pdf_reader import read_document
-from rag.document_processor import DocumentProcessor
-from splitter import split_text
-from vector_store import (
-    get_user_upload_folder,
-    load_vector_store,
-    save_vector_store,
-    vector_store_exists,
+import logging
+import time
+import uuid
+from typing import Any, Dict
+
+from config import (
+    INDEX_BATCH_SIZE,
+    INDEX_MAX_BATCH_BUDGET_SECONDS,
+    UPLOAD_PROCESSING_STALE_SECONDS,
 )
-from utils import ALLOWED_EXTENSIONS
+from database import (
+    claim_document_processing,
+    count_document_chunks,
+    finish_document_step,
+    get_pending_chunks,
+    get_user_document,
+    is_document_active,
+    upsert_chunk_embeddings,
+)
+from embeddings import create_embeddings
+from memory import clear_retrieval_context
+from providers.base_provider import ProviderRateLimitError
 
 LOGGER = logging.getLogger(__name__)
 
 
-def build_vector_database(user_id):
+def process_indexing_batch(
+    user_id: int,
+    filename: str,
+    batch_size: int = INDEX_BATCH_SIZE,
+) -> Dict[str, Any]:
     """
-    Reads every uploaded document for the user, extracts text, cleans it, chunks it, embeds it,
-    and stores the vector index and chunk metadata.
-    Updates the database with document processing status (Indexing, Ready, Failed).
+    Bounded, idempotent, concurrency-safe resumable indexing worker for a user-owned document.
+
+    - Acquires a short-lived processing lease in PostgreSQL to prevent duplicate embedding calls.
+    - Processes at most `batch_size` unembedded chunks per invocation within execution budget.
+    - Aborts safely if the document is concurrently marked for deletion.
+    - Transitions status to 'Indexed' only after all chunks have verified embeddings.
     """
-    from database import get_user_documents, update_document_status
+    effective_batch_size = max(1, min(int(batch_size), 35))
+    lease_owner = f"index-{uuid.uuid4().hex}"
+    claim = claim_document_processing(
+        user_id=user_id,
+        filename=filename,
+        expected_statuses=["Uploaded", "Processing", "Indexing", "Failed"],
+        new_status="Processing",
+        lease_owner=lease_owner,
+        lease_seconds=UPLOAD_PROCESSING_STALE_SECONDS,
+    )
 
-    upload_folder = get_user_upload_folder(user_id)
-    
-    # 1. Fetch all documents currently tracked in the database for the user
-    db_docs = get_user_documents(user_id)
-    
-    # 2. Map existing documents to list of files to process
-    all_files = []
-    for doc in db_docs:
-        file_path = os.path.join(upload_folder, doc["filename"])
-        if os.path.exists(file_path):
-            all_files.append(file_path)
-            # Update status of any "Uploaded", "Indexing", or "Failed" documents to "Indexing"
-            if doc["status"] in ["Uploaded", "Failed", "Indexing"]:
-                update_document_status(user_id, doc["filename"], "Indexing")
+    reason = claim["reason"]
+    doc = claim["document"]
+    if reason in ("not_found", "deleting") or not doc:
+        raise FileNotFoundError("Document not found.")
 
-    if not all_files:
-        print(f"RAG INFO: No documents found to index for user {user_id}.")
-        # Reset state cache for user
-        app_state.user_indices[user_id] = None
-        app_state.user_chunks[user_id] = None
-        return
+    if reason == "already_indexed":
+        return doc
 
-    processor = DocumentProcessor()
-    all_pages = []
-    failed_files = {}
+    if reason == "in_progress":
+        return doc
 
-    for file_path in all_files:
-        filename = os.path.basename(file_path)
-        print(f"\nReading: {filename}")
-        try:
-            pages = read_document(file_path)
-            print(f"Pages/sections extracted: {len(pages)}")
-            if not pages:
-                raise Exception("No text content could be extracted from this file.")
-            cleaned_pages = processor.clean_text_pages(pages)
-            print(f"Pages after cleaning: {len(cleaned_pages)}")
-            all_pages.extend(cleaned_pages)
-        except Exception as e:
-            print(f"ERROR reading {filename}: {e}")
-            failed_files[filename] = str(e)
-            update_document_status(user_id, filename, "Failed", str(e))
-            continue
+    if reason == "invalid_status" or not claim["claimed"]:
+        if doc.get("status") == "Uploading":
+            raise ValueError("Document upload has not completed yet.")
+        raise ValueError(f"Document cannot be indexed from status '{doc.get('status')}'.")
+
+    document_id = int(doc["id"])
+    batch_start = time.monotonic()
 
     try:
-        if not all_pages:
-            raise Exception("No readable text found in any of the uploaded documents.")
+        pending = get_pending_chunks(document_id, limit=effective_batch_size)
+        if pending:
+            remaining_budget = max(
+                5.0,
+                INDEX_MAX_BATCH_BUDGET_SECONDS - (time.monotonic() - batch_start),
+            )
+            embeddings = create_embeddings(
+                [{"text": row["content"]} for row in pending],
+                timeout_seconds=remaining_budget,
+            )
 
-        print("\n================================")
-        print("TOTAL PAGES:", len(all_pages))
-        print("================================")
+            # Abort without persisting if document deletion was requested during embedding
+            if not is_document_active(user_id, document_id):
+                raise FileNotFoundError("Document was deleted during indexing.")
 
-        chunks = split_text(all_pages)
-        LOGGER.info("Chunked %s pages into %s chunks", len(all_pages), len(chunks))
+            chunk_records = []
+            for row, emb in zip(pending, embeddings):
+                chunk_records.append({
+                    "chunk_index": row["chunk_index"],
+                    "content": row["content"],
+                    "page_number": row.get("page_number") or 1,
+                    "embedding": emb.tolist(),
+                })
+            upsert_chunk_embeddings(document_id, chunk_records)
 
-        embeddings = create_embeddings(chunks)
-        LOGGER.info("Created %s embeddings", len(embeddings))
+        if not is_document_active(user_id, document_id):
+            raise FileNotFoundError("Document was deleted during indexing.")
 
-        index = create_faiss_index(embeddings)
-        LOGGER.info("Built vector index with %s entries", index.ntotal)
+        total_chunks, indexed_chunks = count_document_chunks(document_id)
+        if total_chunks <= 0:
+            raise ValueError("No text chunks exist for this document.")
 
-        save_vector_store(index, chunks, user_id)
+        remaining_pending = get_pending_chunks(document_id, limit=1)
+        if not remaining_pending and indexed_chunks >= total_chunks:
+            clear_retrieval_context(user_id)
+            updated = finish_document_step(
+                user_id=user_id,
+                document_id=document_id,
+                lease_owner=lease_owner,
+                status="Indexed",
+                error_message=None,
+                total_chunks=total_chunks,
+                indexed_chunks=indexed_chunks,
+            )
+            LOGGER.info("Document indexing completed for user=%s doc_id=%s", user_id, document_id)
+        else:
+            updated = finish_document_step(
+                user_id=user_id,
+                document_id=document_id,
+                lease_owner=lease_owner,
+                status="Processing",
+                error_message=None,
+                total_chunks=total_chunks,
+                indexed_chunks=indexed_chunks,
+            )
+            LOGGER.info(
+                "Document indexing progress user=%s doc_id=%s (%s/%s)",
+                user_id,
+                document_id,
+                indexed_chunks,
+                total_chunks,
+            )
 
-        app_state.user_indices[user_id] = index
-        app_state.user_chunks[user_id] = chunks
+        if not updated:
+            raise FileNotFoundError("Document was deleted during indexing.")
+        return updated
 
-        # Mark all successfully indexed documents as Ready
-        for file_path in all_files:
-            filename = os.path.basename(file_path)
-            if filename not in failed_files:
-                update_document_status(user_id, filename, "Ready")
-
-        print("=" * 50)
-        print(f"Indexed {len(all_files) - len(failed_files)} document(s)")
-        print(f"Created {len(chunks)} chunks")
-        print("=" * 50)
-
-    except Exception as build_err:
-        print(f"RAG BUILD CRITICAL ERROR for user {user_id}: {build_err}")
-        # Mark all files that were currently "Indexing" as Failed
-        for file_path in all_files:
-            filename = os.path.basename(file_path)
-            if filename not in failed_files:
-                update_document_status(user_id, filename, "Failed", f"Index build failed: {build_err}")
-        raise build_err
-
-
-def ensure_vector_database(user_id):
-    """
-    Loads the vector database if available.
-    Otherwise builds it.
-    """
-    if (
-        user_id in app_state.user_indices
-        and app_state.user_indices[user_id] is not None
-        and user_id in app_state.user_chunks
-        and app_state.user_chunks[user_id] is not None
-    ):
-        return
-
-    if vector_store_exists(user_id):
-        print(f"Loading existing vector database for user {user_id}...")
-        index, chunks = load_vector_store(user_id)
-        app_state.user_indices[user_id] = index
-        app_state.user_chunks[user_id] = chunks
-    else:
-        build_vector_database(user_id)
-
-
-def get_index(user_id):
-    ensure_vector_database(user_id)
-    return app_state.user_indices.get(user_id)
-
-
-def get_chunks(user_id):
-    ensure_vector_database(user_id)
-    return app_state.user_chunks.get(user_id)
-
-
-def rebuild_vector_database(user_id):
-    """
-    Rebuilds the complete vector database.
-    Useful after uploading or deleting documents.
-    """
-    build_vector_database(user_id)
+    except FileNotFoundError:
+        raise
+    except ProviderRateLimitError as exc:
+        safe_msg = str(exc).strip() or "Embedding rate limit reached."
+        if len(safe_msg) > 250:
+            safe_msg = safe_msg[:247] + "..."
+        LOGGER.warning("Indexing batch rate-limited for user=%s doc_id=%s", user_id, document_id)
+        finish_document_step(
+            user_id=user_id,
+            document_id=document_id,
+            lease_owner=lease_owner,
+            status="Failed",
+            error_message=safe_msg,
+        )
+        raise
+    except Exception as exc:
+        safe_msg = str(exc).strip() or "Embedding generation failed."
+        if len(safe_msg) > 250:
+            safe_msg = safe_msg[:247] + "..."
+        LOGGER.warning("Indexing batch failed for user=%s doc_id=%s: %s", user_id, document_id, type(exc).__name__)
+        finish_document_step(
+            user_id=user_id,
+            document_id=document_id,
+            lease_owner=lease_owner,
+            status="Failed",
+            error_message=safe_msg,
+        )
+        raise RuntimeError(safe_msg) from exc

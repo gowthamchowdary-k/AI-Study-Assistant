@@ -4,7 +4,7 @@ export default function Header({ onAbout, user, onLogout }) {
 
     return (
 
-        <header className="bg-blue-600 text-white shadow-md">
+        <header className="bg-slate-900 text-white border-b border-slate-700 shadow-md">
 
             <div
                 className="
@@ -28,7 +28,7 @@ export default function Header({ onAbout, user, onLogout }) {
                         💬 MY AI Study Assistant
                     </h1>
 
-                    <p className="mt-1 text-xs sm:text-sm md:text-base text-blue-100">
+                    <p className="mt-1 text-xs sm:text-sm md:text-base text-slate-400">
                         Ask questions from your uploaded PDF
                     </p>
 
@@ -40,9 +40,9 @@ export default function Header({ onAbout, user, onLogout }) {
                     
                     {/* User profile identity */}
                     {user && (
-                        <div className="hidden sm:flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg border border-white/10">
-                            <FiUser className="text-blue-200" size={14} />
-                            <span className="text-xs font-medium text-blue-50">{user.email}</span>
+                        <div className="hidden sm:flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                            <FiUser className="text-indigo-400" size={14} />
+                            <span className="text-xs font-medium text-slate-200">{user.email}</span>
                         </div>
                     )}
 
@@ -54,8 +54,8 @@ export default function Header({ onAbout, user, onLogout }) {
                             flex
                             items-center
                             gap-2
-                            bg-white/15
-                            hover:bg-white/25
+                            bg-slate-900/15
+                            hover:bg-slate-900/25
                             transition-all
                             duration-200
                             px-4
@@ -82,7 +82,7 @@ export default function Header({ onAbout, user, onLogout }) {
                                 flex
                                 items-center
                                 gap-1.5
-                                bg-red-600
+                                bg-rose-900
                                 hover:bg-red-700
                                 transition-all
                                 duration-200

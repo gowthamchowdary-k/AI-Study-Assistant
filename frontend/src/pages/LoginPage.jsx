@@ -18,6 +18,11 @@ export default function LoginPage({ onLoginSuccess, onNavigateToRegister }) {
             return;
         }
 
+        if (cleanEmail.length > 254 || password.length > 128) {
+            toast.error("Please check your email and password length.");
+            return;
+        }
+
         try {
             setLoading(true);
             const response = await loginUser(cleanEmail, password);
@@ -74,6 +79,7 @@ export default function LoginPage({ onLoginSuccess, onNavigateToRegister }) {
                                 <input
                                     type="email"
                                     required
+                                    maxLength={254}
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="you@example.com"
@@ -94,6 +100,7 @@ export default function LoginPage({ onLoginSuccess, onNavigateToRegister }) {
                                 <input
                                     type="password"
                                     required
+                                    maxLength={128}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="••••••••"

@@ -4,16 +4,17 @@ __pycache__/
 
 # Environment variables
 .env
+.env.*
+!.env.example
+!backend/.env.example
 
 # Virtual environments
 venv/
 .venv/
 
-# VS Code
+# VS Code & IDE caches
 .vscode/
-
-# Python environment
-.python-version
+.idea/
 
 # Jupyter notebooks
 .ipynb_checkpoints/
@@ -22,9 +23,22 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Generated vector database
+# Generated vector database & local SQLite databases
 *.faiss
 *.pkl
+*.db
+*.sqlite
+*.sqlite3
+
+# Certificates, keys, logs & archives
+*.pem
+*.key
+*.crt
+*.p12
+*.log
+*.rar
+*.zip
+*.tar.gz
 
 # =========================
 # Frontend
@@ -34,7 +48,26 @@ frontend/node_modules/
 frontend/.vite/
 frontend/dist/
 
+# =========================
 # Backend
+# =========================
+
 backend/__pycache__/
 backend/uploads/
+backend/data/
 backend/faiss_index/
+backend/study_assistant.db
+
+# Legacy runtime data and archives
+/data/
+/backend/data/
+/backend/uploads/
+*.index
+*.db
+*.pkl
+*.rar
+*.zip
+*.log
+
+# Backup files
+*.bak

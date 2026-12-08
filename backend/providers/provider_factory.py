@@ -1,22 +1,46 @@
 from __future__ import annotations
 
-from config import AI_PROVIDER, GEMINI_API_KEY, OPENROUTER_API_KEY
+from threading import Lock
+from typing import Dict, Tuple
+
+import config
 from providers.base_provider import BaseProvider
 from providers.gemini_provider import GeminiProvider
 from providers.openrouter_provider import OpenRouterProvider
 
+_provider_lock = Lock()
+_provider_cache: Dict[Tuple[str, str], BaseProvider] = {}
+
 
 def get_provider() -> BaseProvider:
-    """Return a provider instance based on the configured AI_PROVIDER environment value."""
-
-    provider_name = (AI_PROVIDER or "openrouter").strip().lower()
+    """Return a cached provider instance based on AI_PROVIDER without silently switching providers."""
+    provider_name = (config.AI_PROVIDER or "gemini").strip().lower()
 
     if provider_name == "gemini":
-        return GeminiProvider(api_key=GEMINI_API_KEY)
+        cache_key = ("gemini", config.GEMINI_MODEL)
+        with _provider_lock:
+            if cache_key not in _provider_cache:
+                _provider_cache[cache_key] = GeminiProvider(
+                    api_key=config.GEMINI_API_KEY,
+                    model=config.GEMINI_MODEL,
+                )
+            return _provider_cache[cache_key]
 
     if provider_name == "openrouter":
-        return OpenRouterProvider(api_key=OPENROUTER_API_KEY)
+        cache_key = ("openrouter", "openrouter/free")
+        with _provider_lock:
+            if cache_key not in _provider_cache:
+                _provider_cache[cache_key] = OpenRouterProvider(
+                    api_key=config.OPENROUTER_API_KEY,
+                )
+            return _provider_cache[cache_key]
 
     raise ValueError(
         f"Unsupported AI provider '{provider_name}'. Supported providers: gemini, openrouter."
     )
+
+
+def reset_provider_cache() -> None:
+    """Clears cached provider instances (primarily for tests)."""
+    with _provider_lock:
+        _provider_cache.clear()

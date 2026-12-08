@@ -1,69 +1,108 @@
-import os
-import threading
-import traceback
+from __future__ import annotations
 
-from core.app_state import app_state
-from vector_store import get_user_upload_folder, clear_vector_store
-from services.rag_service import rebuild_vector_database
+import logging
+import time
+from typing import Any, Dict, List
+
+from config import SUPABASE_BUCKET
+from database import (
+    count_user_documents,
+    finalize_document_deletion,
+    get_user_document,
+    get_user_documents,
+    mark_document_deleting,
+)
+from supabase_client import get_supabase_client
 from utils import clean_filename
-from database import get_user_documents, delete_document_record
+
+LOGGER = logging.getLogger(__name__)
 
 
-def list_documents(user_id):
-    """
-    Returns all tracked documents for the user from the database.
-    """
+def list_documents(user_id: int) -> List[Dict[str, Any]]:
+    """Returns all tracked documents for the authenticated user."""
     return get_user_documents(user_id)
 
 
-def delete_document(filename, user_id):
-    """
-    Deletes a document record, removes its physical file, and triggers background index rebuild.
-    """
-    filename = clean_filename(filename)
-    user_upload_folder = get_user_upload_folder(user_id)
-    file_path = os.path.join(user_upload_folder, filename)
+def _delete_storage_with_retry(storage_path: str, max_attempts: int = 3) -> None:
+    if not storage_path:
+        return
 
-    # 1. Delete database record
-    delete_document_record(user_id, filename)
-
-    # 2. Remove physical file if it exists
-    if os.path.exists(file_path):
-        os.remove(file_path)
-
-    # 3. Clear RAM cache state and trigger index update in a background thread
-    clear_vector_store(user_id)
-    
-    def delete_worker():
+    sb = get_supabase_client()
+    last_exc: Exception | None = None
+    for attempt in range(max_attempts):
         try:
-            # Rebuild index from remaining documents (if any)
-            remaining = list_documents(user_id)
-            if remaining:
-                rebuild_vector_database(user_id)
-            else:
-                app_state.user_indices[user_id] = None
-                app_state.user_chunks[user_id] = None
-        except Exception as e:
-            print(f"Background indexing thread failed after document delete: {e}")
-            traceback.print_exc()
+            sb.storage.from_(SUPABASE_BUCKET).remove([storage_path])
+            return
+        except Exception as exc:
+            err_text = str(exc).lower()
+            if "not found" in err_text or "404" in err_text:
+                return
+            last_exc = exc
+            if attempt + 1 < max_attempts:
+                time.sleep(0.25 * (attempt + 1))
 
-    thread = threading.Thread(target=delete_worker)
-    thread.start()
-
-    return filename
+    raise RuntimeError("Failed to delete PDF file from storage. Please retry.") from last_exc
 
 
-def document_exists(filename, user_id):
+def delete_document(filename: str, user_id: int) -> str:
     """
-    Returns True if the document is registered in the database for the user.
+    Deletes a user-owned document safely and idempotently:
+    1. Verifies ownership and marks document as 'Deleting' so concurrent indexing/RAG stops immediately.
+    2. Removes PDF object from private Supabase Storage with bounded retries.
+       If storage deletion fails, preserves the tracking record for safe retry.
+    3. Atomically removes chunks/embeddings, active retrieval context, sources, and document row
+       while preserving conversation history.
     """
-    filename = clean_filename(filename)
-    docs = get_user_documents(user_id)
-    return any(doc["filename"] == filename for doc in docs)
+    doc = get_user_document(user_id, filename)
+    if not doc:
+        sanitized = clean_filename(filename)
+        if sanitized and sanitized != filename:
+            doc = get_user_document(user_id, sanitized)
+
+    if not doc or int(doc["user_id"]) != int(user_id):
+        raise FileNotFoundError("Document not found.")
+
+    target_filename = doc["filename"]
+    storage_path = doc.get("storage_path") or ""
+    document_id = int(doc["id"])
+
+    if storage_path and (
+        not storage_path.startswith(f"users/{int(user_id)}/") or ".." in storage_path
+    ):
+        raise FileNotFoundError("Document not found.")
+
+    marked = mark_document_deleting(user_id, target_filename)
+    if not marked:
+        raise FileNotFoundError("Document not found.")
+
+    # 1. Remove physical PDF from Supabase Storage (preserving record if this fails)
+    if storage_path:
+        try:
+            _delete_storage_with_retry(storage_path)
+        except RuntimeError as exc:
+            LOGGER.warning(
+                "Storage deletion failed for user=%s doc_id=%s: %s",
+                user_id,
+                document_id,
+                type(exc).__name__,
+            )
+            raise
+
+    # 2. Atomically delete chunks, active retrieval context, sources, and document record
+    finalize_document_deletion(user_id, document_id)
+
+    LOGGER.info("Deleted document doc_id=%s for user=%s", document_id, user_id)
+    return target_filename
 
 
-def total_documents(user_id):
-    """
-    Returns the total number of documents for the user.
-    """
-    return len(list_documents(user_id))
+def document_exists(filename: str, user_id: int) -> bool:
+    """Returns True if the document belongs to user_id."""
+    if get_user_document(user_id, filename):
+        return True
+    sanitized = clean_filename(filename)
+    return bool(sanitized and get_user_document(user_id, sanitized))
+
+
+def total_documents(user_id: int) -> int:
+    """Returns the total number of documents owned by user_id."""
+    return count_user_documents(user_id)

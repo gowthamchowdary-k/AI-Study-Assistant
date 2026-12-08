@@ -15,7 +15,7 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-study-assistant-super-jwt-secret-key-2026}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
     restart: always
 
   frontend:

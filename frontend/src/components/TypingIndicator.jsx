@@ -19,9 +19,9 @@ export default function TypingIndicator() {
 
             <div
                 className="
-                    bg-white
+                    bg-slate-900
                     border
-                    border-gray-200
+                    border-slate-700
                     rounded-2xl
                     rounded-bl-md
                     shadow-md
@@ -39,7 +39,7 @@ export default function TypingIndicator() {
                             ...transition,
                             delay: 0
                         }}
-                        className="w-2.5 h-2.5 rounded-full bg-blue-500"
+                        className="w-2.5 h-2.5 rounded-full bg-indigo-500"
                     />
 
                     <motion.div
@@ -49,7 +49,7 @@ export default function TypingIndicator() {
                             ...transition,
                             delay: 0.2
                         }}
-                        className="w-2.5 h-2.5 rounded-full bg-blue-500"
+                        className="w-2.5 h-2.5 rounded-full bg-indigo-500"
                     />
 
                     <motion.div
@@ -59,7 +59,7 @@ export default function TypingIndicator() {
                             ...transition,
                             delay: 0.4
                         }}
-                        className="w-2.5 h-2.5 rounded-full bg-blue-500"
+                        className="w-2.5 h-2.5 rounded-full bg-indigo-500"
                     />
 
                 </div>

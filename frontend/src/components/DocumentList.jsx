@@ -1,55 +1,46 @@
-import { FiTrash2, FiFileText, FiImage } from "react-icons/fi";
+import { FiTrash2, FiFileText, FiRefreshCw } from "react-icons/fi";
 import { motion } from "framer-motion";
 
-function getDocTypeLabel(filename) {
-    const ext = filename.split('.').pop().toLowerCase();
-    switch(ext) {
-        case 'pdf': return 'PDF Document';
-        case 'docx': return 'Word Document';
-        case 'pptx': return 'PowerPoint';
-        case 'txt': return 'Text Document';
-        case 'png':
-        case 'jpg':
-        case 'jpeg':
-        case 'webp':
-            return 'Image (OCR)';
-        default:
-            return 'Document';
-    }
-}
+function getStatusBadge(doc) {
+    const status = doc.status || "Indexed";
+    const total = Number(doc.total_chunks || 0);
+    const indexed = Number(doc.indexed_chunks || 0);
+    const progressLabel =
+        total > 0 ? `Processing (${indexed}/${total})...` : "Processing...";
 
-function getStatusBadge(status, errorMessage) {
     switch (status) {
-        case 'Uploading':
+        case "Uploading":
             return (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-100 animate-pulse">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-950 text-indigo-300 border border-indigo-800 animate-pulse">
                     Uploading...
                 </span>
             );
-        case 'Uploaded':
+        case "Uploaded":
             return (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-50 text-gray-700 border border-gray-100">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-200 border border-slate-700">
                     Uploaded
                 </span>
             );
-        case 'Indexing':
+        case "Processing":
+        case "Indexing":
             return (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 animate-pulse">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-950 text-indigo-300 border border-indigo-800 animate-pulse">
                     <span className="w-1 h-1 bg-indigo-600 rounded-full animate-ping"></span>
-                    Indexing...
+                    {progressLabel}
                 </span>
             );
-        case 'Ready':
+        case "Indexed":
+        case "Ready":
             return (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-green-50 text-green-700 border border-green-100">
-                    Ready
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">
+                    Indexed
                 </span>
             );
-        case 'Failed':
+        case "Failed":
             return (
-                <span 
-                    className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-700 border border-red-100 cursor-help"
-                    title={errorMessage || "Indexing failed. Hover to see error."}
+                <span
+                    className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-950 text-rose-300 border border-rose-800 cursor-help"
+                    title={doc.error_message || "Indexing failed."}
                 >
                     Failed ⚠️
                 </span>
@@ -61,20 +52,21 @@ function getStatusBadge(status, errorMessage) {
 
 export default function DocumentList({
     documents,
-    onDelete
+    onDelete,
+    onRetry,
 }) {
     if (documents.length === 0) {
         return (
             <div className="text-center py-10">
                 <FiFileText
-                    className="mx-auto text-gray-400 mb-3"
+                    className="mx-auto text-slate-400 mb-3"
                     size={40}
                 />
-                <p className="text-gray-500 text-sm">
+                <p className="text-slate-400 text-sm">
                     No study materials uploaded.
                 </p>
-                <p className="text-xs text-gray-400 mt-2">
-                    Upload files to start studying.
+                <p className="text-xs text-slate-400 mt-2">
+                    Upload a PDF (max 10 MB) to start studying.
                 </p>
             </div>
         );
@@ -82,96 +74,94 @@ export default function DocumentList({
 
     return (
         <div className="space-y-3">
-            {
-                documents.map((doc) => {
-                    const filename = doc.filename || doc;
-                    const originalName = doc.original_filename || filename;
-                    const status = doc.status || "Ready";
-                    const errorMsg = doc.error_message || "";
-                    
-                    const ext = filename.split('.').pop().toLowerCase();
-                    const isImg = ['png','jpg','jpeg','webp'].includes(ext);
-                    
-                    return (
-                        <motion.div
-                            key={filename}
-                            whileHover={{
-                                scale: 1.02
-                            }}
-                            whileTap={{
-                                scale: 0.98
-                            }}
-                            className="
-                                bg-white
-                                border
-                                border-gray-200
-                                rounded-xl
-                                shadow-sm
-                                hover:shadow-md
-                                transition-all
-                                duration-200
-                                p-3
-                            "
-                        >
-                            <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-3 flex-1 min-w-0">
-                                    <div
-                                        className={`
+            {documents.map((doc) => {
+                const filename = doc.filename || doc;
+                const originalName = doc.original_filename || filename;
+                const status = doc.status || "Indexed";
+                const errorMsg = doc.error_message || "";
+
+                return (
+                    <motion.div
+                        key={filename}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="
+                            bg-slate-900
+                            border
+                            border-slate-700
+                            rounded-xl
+                            shadow-sm
+                            hover:shadow-md
+                            transition-all
+                            duration-200
+                            p-3
+                        "
+                    >
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                                <div className="p-2 rounded-lg flex-shrink-0 bg-indigo-950 text-indigo-400">
+                                    <FiFileText size={20} />
+                                </div>
+
+                                <div className="min-w-0">
+                                    <p
+                                        className="text-sm font-medium text-slate-100 truncate"
+                                        title={originalName}
+                                    >
+                                        {originalName}
+                                    </p>
+
+                                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                        <span className="text-xs text-slate-400">
+                                            PDF Document
+                                        </span>
+                                        {getStatusBadge(doc)}
+                                    </div>
+
+                                    {status === "Failed" && errorMsg && (
+                                        <p className="text-[11px] text-rose-400 mt-1 break-words">
+                                            {errorMsg}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                                {status === "Failed" && onRetry && (
+                                    <button
+                                        onClick={() => onRetry(filename)}
+                                        className="
+                                            text-indigo-400
+                                            hover:bg-indigo-950
                                             p-2
                                             rounded-lg
-                                            flex-shrink-0
-                                            ${isImg ? 'bg-purple-100 text-purple-600' : 'bg-blue-100 text-blue-600'}
-                                        `}
+                                            transition
+                                        "
+                                        title="Retry Indexing"
                                     >
-                                        {isImg ? (
-                                            <FiImage size={20} />
-                                        ) : (
-                                            <FiFileText size={20} />
-                                        )}
-                                    </div>
-                                    
-                                    <div className="min-w-0">
-                                        <p
-                                            className="
-                                                text-sm
-                                                font-medium
-                                                text-gray-800
-                                                truncate
-                                            "
-                                            title={originalName}
-                                        >
-                                            {originalName}
-                                        </p>
-                                        
-                                        <div className="flex items-center gap-2 mt-0.5">
-                                            <span className="text-xs text-gray-400">
-                                                {getDocTypeLabel(filename)}
-                                            </span>
-                                            {getStatusBadge(status, errorMsg)}
-                                        </div>
-                                    </div>
-                                </div>
+                                        <FiRefreshCw size={16} />
+                                    </button>
+                                )}
 
                                 <button
                                     onClick={() => onDelete(filename)}
                                     className="
-                                        text-red-500
-                                        hover:bg-red-100
-                                        hover:text-red-700
+                                        text-rose-400
+                                        hover:bg-rose-950
+                                        hover:text-rose-300
                                         p-2
                                         rounded-lg
                                         transition
-                                        flex-shrink-0
                                     "
                                     title="Delete Document"
                                 >
                                     <FiTrash2 size={18} />
                                 </button>
                             </div>
-                        </motion.div>
-                    );
-                })
-            }
+                        </div>
+                    </motion.div>
+                );
+            })}
         </div>
     );
 }

@@ -19,8 +19,18 @@ export default function RegisterPage({ onRegisterSuccess, onNavigateToLogin }) {
             return;
         }
 
-        if (password.length < 6) {
-            toast.error("Password must be at least 6 characters.");
+        if (cleanEmail.length > 254) {
+            toast.error("Email address must not exceed 254 characters.");
+            return;
+        }
+
+        if (password.length < 12) {
+            toast.error("Password must be at least 12 characters long.");
+            return;
+        }
+
+        if (password.length > 128) {
+            toast.error("Password must not exceed 128 characters.");
             return;
         }
 
@@ -85,6 +95,7 @@ export default function RegisterPage({ onRegisterSuccess, onNavigateToLogin }) {
                                 <input
                                     type="email"
                                     required
+                                    maxLength={254}
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="you@example.com"
@@ -105,9 +116,11 @@ export default function RegisterPage({ onRegisterSuccess, onNavigateToLogin }) {
                                 <input
                                     type="password"
                                     required
+                                    minLength={12}
+                                    maxLength={128}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
-                                    placeholder="Min. 6 characters"
+                                    placeholder="Min. 12 characters"
                                     className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-11 pr-4 text-white text-sm placeholder-slate-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition duration-200 outline-none"
                                 />
                             </div>
@@ -125,6 +138,8 @@ export default function RegisterPage({ onRegisterSuccess, onNavigateToLogin }) {
                                 <input
                                     type="password"
                                     required
+                                    minLength={12}
+                                    maxLength={128}
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder="Re-type password"

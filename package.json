@@ -2,7 +2,10 @@
   "name": "ai-study-assistant-root",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "build": "cd frontend && npm install && npm run build"
+    "build": "cd frontend && npm ci && npm run build"
   }
 }

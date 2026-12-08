@@ -27,7 +27,7 @@ export default function EmptyState({
 
     return (
 
-        <div className="flex flex-col items-center justify-center h-full px-6 text-center">
+        <div className="flex flex-col items-center justify-center min-h-full px-4 py-4 sm:px-6 text-center">
 
             <motion.div
 
@@ -38,11 +38,11 @@ export default function EmptyState({
                 transition={{ duration: 0.4 }}
 
                 className="
-                    bg-white
+                    bg-slate-900
                     rounded-3xl
                     shadow-lg
                     border
-                    border-gray-200
+                    border-slate-700
                     p-8
                     w-full
                     max-w-3xl
@@ -58,7 +58,7 @@ export default function EmptyState({
                         w-20
                         h-20
                         rounded-full
-                        bg-blue-100
+                        bg-indigo-950
                         flex
                         items-center
                         justify-center
@@ -68,14 +68,14 @@ export default function EmptyState({
 
                     <FiFileText
                         size={40}
-                        className="text-blue-600"
+                        className="text-indigo-400"
                     />
 
                 </div>
 
                 {/* Title */}
 
-                <h1 className="text-3xl font-bold text-gray-800">
+                <h1 className="text-3xl font-bold text-slate-100">
 
                     Welcome to AI Study Assistant
 
@@ -83,7 +83,7 @@ export default function EmptyState({
 
                 {/* Subtitle */}
 
-                <p className="text-gray-500 mt-3 text-sm leading-6">
+                <p className="text-slate-400 mt-3 text-sm leading-6">
 
                     Upload a PDF and interact with it using AI. Ask questions, generate summaries, notes, quizzes, and explore concepts effortlessly.
 
@@ -109,7 +109,7 @@ export default function EmptyState({
                                     px-5
                                     py-4
                                     text-left
-                                    hover:bg-blue-50
+                                    hover:bg-indigo-950
                                     hover:border-blue-300
                                     hover:shadow-md
                                     transition
@@ -119,7 +119,7 @@ export default function EmptyState({
 
                                 <div className="flex items-center gap-3">
 
-                                    <FiZap className="text-blue-600" />
+                                    <FiZap className="text-indigo-400" />
 
                                     <span className="font-medium">
 
@@ -151,7 +151,7 @@ export default function EmptyState({
                             items-center
                             p-4
                             rounded-xl
-                            hover:bg-blue-50
+                            hover:bg-indigo-950
                             transition
                         "
 
@@ -161,11 +161,11 @@ export default function EmptyState({
 
                             size={28}
 
-                            className="mb-2 text-blue-600"
+                            className="mb-2 text-indigo-400"
 
                         />
 
-                        <span className="text-sm font-medium text-gray-600">
+                        <span className="text-sm font-medium text-slate-300">
 
                             Upload PDF
 
@@ -183,7 +183,7 @@ export default function EmptyState({
                             items-center
                             p-4
                             rounded-xl
-                            hover:bg-green-50
+                            hover:bg-emerald-950
                             transition
                         "
 
@@ -193,11 +193,11 @@ export default function EmptyState({
 
                             size={28}
 
-                            className="mb-2 text-green-600"
+                            className="mb-2 text-emerald-400"
 
                         />
 
-                        <span className="text-sm font-medium text-gray-600">
+                        <span className="text-sm font-medium text-slate-300">
 
                             Ask Questions
 
@@ -215,7 +215,7 @@ export default function EmptyState({
                             items-center
                             p-4
                             rounded-xl
-                            hover:bg-purple-50
+                            hover:bg-purple-950
                             transition
                         "
 
@@ -225,11 +225,11 @@ export default function EmptyState({
 
                             size={28}
 
-                            className="mb-2 text-purple-600"
+                            className="mb-2 text-violet-400"
 
                         />
 
-                        <span className="text-sm font-medium text-gray-600">
+                        <span className="text-sm font-medium text-slate-300">
 
                             Learn Smarter
 

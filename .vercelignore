@@ -7,7 +7,9 @@ frontend/node_modules/
 frontend/dist/
 node_modules/
 
-# Ignore local upload databases and user caches
+# Ignore local upload databases, env files, and user caches
+.env
+backend/.env
 backend/uploads/
 backend/data/
 backend/study_assistant.db
@@ -22,10 +24,11 @@ uploads/
 .vscode/
 .idea/
 
-# Ignore backup and compression files
+# Ignore backup, logs, and compression files
 *.rar
 *.zip
 *.tar.gz
+*.log
 
 # Ignore python caches
 **/__pycache__/
@@ -36,3 +39,5 @@ uploads/
 # Ignore local tests
 backend/tests/
 tests/
+
+*.bak

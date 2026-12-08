@@ -12,13 +12,13 @@ export default function AboutModal({ open, onClose }) {
 
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
 
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-7 relative">
+            <div className="bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-7 relative">
 
                 {/* Close Button */}
 
                 <button
                     onClick={onClose}
-                    className="absolute right-5 top-5 text-gray-500 hover:text-red-500 transition"
+                    className="absolute right-5 top-5 text-slate-400 hover:text-rose-400 transition"
                 >
                     <FiX size={22} />
                 </button>
@@ -27,11 +27,11 @@ export default function AboutModal({ open, onClose }) {
 
                 <div className="flex justify-center">
 
-                    <div className="w-20 h-20 rounded-full bg-blue-100 flex items-center justify-center">
+                    <div className="w-20 h-20 rounded-full bg-indigo-950 flex items-center justify-center">
 
                         <FiBookOpen
                             size={38}
-                            className="text-blue-600"
+                            className="text-indigo-400"
                         />
 
                     </div>
@@ -40,7 +40,7 @@ export default function AboutModal({ open, onClose }) {
 
                 {/* Title */}
 
-                <h2 className="text-3xl font-bold text-center mt-5 text-gray-800">
+                <h2 className="text-3xl font-bold text-center mt-5 text-slate-100">
 
                     AI Study Assistant
 
@@ -50,7 +50,7 @@ export default function AboutModal({ open, onClose }) {
 
                 <div className="flex justify-center mt-3">
 
-                    <span className="bg-blue-100 text-blue-700 px-4 py-1 rounded-full text-sm font-semibold">
+                    <span className="bg-indigo-950 text-indigo-300 px-4 py-1 rounded-full text-sm font-semibold">
 
                         Version 1.0
 
@@ -60,7 +60,7 @@ export default function AboutModal({ open, onClose }) {
 
                 {/* Description */}
 
-                <p className="mt-6 text-center text-gray-600 leading-8">
+                <p className="mt-6 text-center text-slate-300 leading-8">
 
     An AI-powered study companion that helps students
     learn from PDF documents using
@@ -74,25 +74,25 @@ export default function AboutModal({ open, onClose }) {
 
                <div className="mt-8 text-center">
 
-    <h3 className="text-lg font-semibold text-gray-800 mb-4">
+    <h3 className="text-lg font-semibold text-slate-100 mb-4">
 
         Developed By
 
     </h3>
 
-    <p className="text-lg font-semibold text-gray-900">
+    <p className="text-lg font-semibold text-slate-50">
 
         Kunta Gowtham Chowdary
 
     </p>
 
-    <p className="text-lg font-semibold text-gray-900 mt-2">
+    <p className="text-lg font-semibold text-slate-50 mt-2">
 
         Nukavarapu Eswar Chowdary
 
     </p>
 
-    <p className="text-gray-500 mt-4">
+    <p className="text-slate-400 mt-4">
 
         KL University
 
@@ -103,7 +103,7 @@ export default function AboutModal({ open, onClose }) {
 
                 <div className="mt-8">
 
-                    <h3 className="font-semibold text-lg flex items-center gap-2 text-gray-800">
+                    <h3 className="font-semibold text-lg flex items-center gap-2 text-slate-100">
 
                         <FiCode />
 
@@ -113,35 +113,35 @@ export default function AboutModal({ open, onClose }) {
 
                     <div className="grid grid-cols-2 gap-3 mt-4">
 
-                        <div className="bg-blue-50 text-blue-700 rounded-lg px-3 py-2 text-sm font-medium">
+                        <div className="bg-indigo-950 text-indigo-300 rounded-lg px-3 py-2 text-sm font-medium">
                             React
                         </div>
 
-                        <div className="bg-green-50 text-green-700 rounded-lg px-3 py-2 text-sm font-medium">
+                        <div className="bg-emerald-950 text-emerald-300 rounded-lg px-3 py-2 text-sm font-medium">
                             Flask
                         </div>
 
-                        <div className="bg-purple-50 text-purple-700 rounded-lg px-3 py-2 text-sm font-medium">
-                            Google Gemini
+                        <div className="bg-purple-950 text-purple-300 rounded-lg px-3 py-2 text-sm font-medium">
+                            Gemini 3.5 Flash Lite
                         </div>
 
-                        <div className="bg-orange-50 text-orange-700 rounded-lg px-3 py-2 text-sm font-medium">
-                            FAISS
+                        <div className="bg-orange-950 text-orange-300 rounded-lg px-3 py-2 text-sm font-medium">
+                            Supabase PostgreSQL + pgvector
                         </div>
 
-                        <div className="bg-indigo-50 text-indigo-700 rounded-lg px-3 py-2 text-sm font-medium">
-                            Sentence Transformers
+                        <div className="bg-indigo-950 text-indigo-300 rounded-lg px-3 py-2 text-sm font-medium">
+                            Gemini Embeddings
                         </div>
 
-                        <div className="bg-cyan-50 text-cyan-700 rounded-lg px-3 py-2 text-sm font-medium">
+                        <div className="bg-cyan-950 text-cyan-300 rounded-lg px-3 py-2 text-sm font-medium">
                             Tailwind CSS
                         </div>
 
-                        <div className="bg-red-50 text-red-700 rounded-lg px-3 py-2 text-sm font-medium">
+                        <div className="bg-rose-950 text-rose-300 rounded-lg px-3 py-2 text-sm font-medium">
                             Python
                         </div>
 
-                        <div className="bg-gray-100 text-gray-700 rounded-lg px-3 py-2 text-sm font-medium">
+                        <div className="bg-slate-950 text-slate-200 rounded-lg px-3 py-2 text-sm font-medium">
                             PyPDF
                         </div>
 
@@ -151,7 +151,7 @@ export default function AboutModal({ open, onClose }) {
 
                 {/* Footer */}
 
-                <p className="text-center text-xs text-gray-400 mt-8">
+                <p className="text-center text-xs text-slate-400 mt-8">
 
                     Version 1.0 • © 2026 AI Study Assistant
 

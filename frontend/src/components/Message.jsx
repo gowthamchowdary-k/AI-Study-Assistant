@@ -51,8 +51,8 @@ export default function Message({ message }) {
 
                     ${
                         isUser
-                            ? "bg-blue-600 text-white rounded-br-md"
-                            : "bg-white border border-gray-200 rounded-bl-md"
+                            ? "bg-indigo-600 text-white rounded-br-md"
+                            : "bg-slate-900 border border-slate-700 rounded-bl-md"
                     }
                 `}
             >
@@ -70,8 +70,8 @@ export default function Message({ message }) {
                             flex
                             items-center
                             gap-1
-                            text-gray-500
-                            hover:text-blue-600
+                            text-slate-400
+                            hover:text-indigo-400
                             transition
                         "
 
@@ -174,7 +174,7 @@ export default function Message({ message }) {
 
                                             <code
 
-                                                className="bg-gray-100 px-1 py-0.5 rounded text-red-600"
+                                                className="bg-slate-950 px-1 py-0.5 rounded text-indigo-300 break-words"
 
                                                 {...props}
 
@@ -220,7 +220,7 @@ export default function Message({ message }) {
 
                                     p: ({ children }) => (
 
-                                        <p className="leading-8 mb-3 text-gray-800">
+                                        <p className="leading-8 mb-3 text-slate-100">
 
                                             {children}
 
@@ -252,7 +252,7 @@ export default function Message({ message }) {
 
                                         <div className="overflow-x-auto my-4">
 
-                                            <table className="min-w-full border border-gray-300">
+                                            <table className="min-w-full border border-slate-600">
 
                                                 {children}
 
@@ -264,7 +264,7 @@ export default function Message({ message }) {
 
                                     th: ({ children }) => (
 
-                                        <th className="border bg-gray-100 px-4 py-2 text-left">
+                                        <th className="border border-slate-700 bg-slate-950 px-4 py-2 text-left">
 
                                             {children}
 
@@ -274,7 +274,7 @@ export default function Message({ message }) {
 
                                     td: ({ children }) => (
 
-                                        <td className="border px-4 py-2">
+                                        <td className="border border-slate-700 px-4 py-2">
 
                                             {children}
 
@@ -284,7 +284,7 @@ export default function Message({ message }) {
 
                                     blockquote: ({ children }) => (
 
-                                        <blockquote className="border-l-4 border-blue-500 bg-blue-50 px-4 py-2 italic my-4">
+                                        <blockquote className="border-l-4 border-indigo-500 bg-indigo-950 px-4 py-2 italic my-4">
 
                                             {children}
 
@@ -306,9 +306,9 @@ export default function Message({ message }) {
 
                         !isUser && message.sources?.length > 0 && (
 
-                            <div className="mt-6 border-t pt-4">
+                            <div className="mt-6 border-t border-slate-700 pt-4">
 
-                                <h4 className="font-semibold text-gray-500 uppercase text-xs mb-3">
+                                <h4 className="font-semibold text-slate-400 uppercase text-xs mb-3">
 
                                     Sources
 
@@ -325,14 +325,14 @@ export default function Message({ message }) {
                                                 key={index}
 
                                                 className="
-                                                    bg-blue-50
+                                                    bg-indigo-950
                                                     border
-                                                    border-blue-200
+                                                    border-indigo-800
                                                     rounded-lg
                                                     px-3
                                                     py-2
                                                     text-sm
-                                                    text-blue-700
+                                                    text-indigo-300
                                                     break-all
                                                 "
 
