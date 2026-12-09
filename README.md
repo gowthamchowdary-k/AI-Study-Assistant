@@ -1,50 +1,26 @@
 # \# AI Study Assistant
 
-# 
-
 # \*\*An intelligent, cloud-native learning platform powered by Retrieval-Augmented Generation (RAG).\*\*
-
-# 
 
 # AI Study Assistant transforms academic documents into interactive learning experiences through intelligent conversations, contextual question answering, automated summaries, structured study notes, and quiz generation.
 
-# 
-
 # Built with a modern full-stack architecture, the platform integrates large language models, semantic vector search, secure authentication, persistent cloud storage, and serverless deployment.
-
-# 
 
 # \*\*Live Application:\*\* \[ai-study-assistant-v3.vercel.app](https://ai-study-assistant-v3.vercel.app)
 
-# 
-
 # \*\*Source Code:\*\* \[GitHub Repository](https://github.com/gowthamchowdary-k/AI-Study-Assistant)
-
-# 
 
 # \---
 
-# 
-
 # \## 1. Project Overview
-
-# 
 
 # AI Study Assistant is designed to simplify the learning process by enabling students to interact directly with their academic materials using natural language.
 
-# 
-
 # Unlike conventional chatbots, the application implements a Retrieval-Augmented Generation pipeline that retrieves relevant information from uploaded documents before generating responses. When sufficient document context is unavailable, the assistant can provide clearly distinguished general knowledge responses.
-
-# 
 
 # The platform combines artificial intelligence, natural language processing, cloud computing, and modern software engineering principles into a unified learning environment.
 
-# 
-
 # \### Core Objectives
-
-# 
 
 # \- Simplify document-based learning through conversational AI.
 
@@ -58,15 +34,9 @@
 
 # \- Reduce dependence on local infrastructure.
 
-# 
-
 # \---
 
-# 
-
 # \## 2. Key Features
-
-# 
 
 # | Feature | Description |
 
@@ -100,19 +70,11 @@
 
 # | Responsive Interface | Modern dark-themed interface designed for desktop and mobile accessibility. |
 
-# 
-
 # \---
-
-# 
 
 # \## 3. System Architecture
 
-# 
-
 # The application follows a modular, cloud-native architecture that separates presentation, application logic, AI processing, and persistent storage.
-
-# 
 
 # ```mermaid
 
@@ -150,11 +112,7 @@
 
 # ```
 
-# 
-
 # \### Architecture Layers
-
-# 
 
 # | Layer | Responsibility |
 
@@ -172,23 +130,13 @@
 
 # | Deployment Layer | Vercel multi-service deployment with unified application routing. |
 
-# 
-
 # \---
-
-# 
 
 # \## 4. Retrieval-Augmented Generation Pipeline
 
-# 
-
 # The RAG architecture consists of two primary workflows: document ingestion and intelligent response generation.
 
-# 
-
 # \### Document Ingestion
-
-# 
 
 # 1\. The authenticated user uploads a PDF document.
 
@@ -206,11 +154,7 @@
 
 # 8\. The document is marked as indexed and becomes available for semantic retrieval.
 
-# 
-
 # \### Query Processing
-
-# 
 
 # 1\. The user submits a natural language question.
 
@@ -230,15 +174,9 @@
 
 # 9\. The response is returned to the frontend and persisted in the conversation history.
 
-# 
-
 # \### Retrieval Strategy
 
-# 
-
 # The retrieval pipeline incorporates:
-
-# 
 
 # \- 3,072-dimensional vector embeddings.
 
@@ -254,19 +192,11 @@
 
 # \- Explicit separation of document-grounded responses and general knowledge.
 
-# 
-
 # \---
-
-# 
 
 # \## 5. Technology Stack
 
-# 
-
 # \### Frontend
-
-# 
 
 # | Technology | Purpose |
 
@@ -286,11 +216,7 @@
 
 # | React Syntax Highlighter | Syntax-highlighted code blocks |
 
-# 
-
 # \### Backend
-
-# 
 
 # | Technology | Purpose |
 
@@ -310,11 +236,7 @@
 
 # | Supabase Python SDK | Database and cloud storage integration |
 
-# 
-
 # \### Artificial Intelligence and Database
-
-# 
 
 # | Technology | Purpose |
 
@@ -332,11 +254,7 @@
 
 # | Supabase Storage | Private document storage |
 
-# 
-
 # \### Cloud and Development Infrastructure
-
-# 
 
 # | Technology | Purpose |
 
@@ -354,19 +272,11 @@
 
 # | Python unittest | Automated backend testing |
 
-# 
-
 # \---
-
-# 
 
 # \## 6. Database Architecture
 
-# 
-
 # The application uses Supabase PostgreSQL as its persistent data layer.
-
-# 
 
 # | Table | Responsibility |
 
@@ -386,31 +296,17 @@
 
 # | `rate\_limits` | Persistent request rate-limiting records |
 
-# 
-
 # Database migrations are maintained separately to support reproducible schema initialization and security configuration.
-
-# 
 
 # The pgvector extension enables semantic retrieval directly within PostgreSQL, eliminating the requirement for a separate locally hosted vector database.
 
-# 
-
 # \---
-
-# 
 
 # \## 7. Security and Reliability
 
-# 
-
 # The application incorporates security and reliability controls across authentication, storage, database access, and AI processing.
 
-# 
-
 # \### Authentication and Authorization
-
-# 
 
 # \- JWT-based authentication with token expiration.
 
@@ -424,11 +320,7 @@
 
 # \- Persistent authentication rate limiting.
 
-# 
-
 # \### Database and Storage Security
-
-# 
 
 # \- PostgreSQL Row Level Security.
 
@@ -444,11 +336,7 @@
 
 # \- Controlled document deletion and associated embedding cleanup.
 
-# 
-
 # \### Application Reliability
-
-# 
 
 # \- Request validation and upload size restrictions.
 
@@ -468,19 +356,11 @@
 
 # \- Protection against stale document context.
 
-# 
-
 # Sensitive configuration values are maintained through environment variables and must never be committed to version control.
-
-# 
 
 # \---
 
-# 
-
 # \## 8. Project Structure
-
-# 
 
 # ```text
 
@@ -592,23 +472,13 @@
 
 # ```
 
-# 
-
 # \---
-
-# 
 
 # \## 9. Getting Started
 
-# 
-
 # \### Prerequisites
 
-# 
-
 # Ensure the following are available before running the application locally:
-
-# 
 
 # \- Python 3.11 or 3.12
 
@@ -622,27 +492,17 @@
 
 # \- Google Gemini API key
 
-# 
-
 # \### Step 1: Clone the Repository
-
-# 
 
 # ```bash
 
 # git clone -b vercel-development https://github.com/gowthamchowdary-k/AI-Study-Assistant.git
 
-# 
-
 # cd AI-Study-Assistant
 
 # ```
 
-# 
-
 # \### Step 2: Configure Supabase
-
-# 
 
 # 1\. Create a Supabase project.
 
@@ -656,15 +516,9 @@
 
 # 6\. Obtain the project URL and server-side API credentials.
 
-# 
-
 # \### Step 3: Configure the Backend
 
-# 
-
 # Create a Python virtual environment:
-
-# 
 
 # ```bash
 
@@ -672,11 +526,7 @@
 
 # ```
 
-# 
-
 # Activate the virtual environment on Windows PowerShell:
-
-# 
 
 # ```powershell
 
@@ -684,11 +534,7 @@
 
 # ```
 
-# 
-
 # For Linux or macOS:
-
-# 
 
 # ```bash
 
@@ -696,11 +542,7 @@
 
 # ```
 
-# 
-
 # Install backend dependencies:
-
-# 
 
 # ```bash
 
@@ -710,15 +552,9 @@
 
 # ```
 
-# 
-
 # Create a `.env` file inside the `backend` directory and configure the required environment variables.
 
-# 
-
 # Start the backend server:
-
-# 
 
 # ```bash
 
@@ -726,23 +562,13 @@
 
 # ```
 
-# 
-
 # Backend development URL:
-
-# 
 
 # `http://127.0.0.1:5000`
 
-# 
-
 # \### Step 4: Configure the Frontend
 
-# 
-
 # Open a separate terminal from the project root:
-
-# 
 
 # ```bash
 
@@ -754,39 +580,23 @@
 
 # ```
 
-# 
-
 # Frontend development URL:
-
-# 
 
 # `http://localhost:5173`
 
-# 
-
 # \---
-
-# 
 
 # \## 10. Environment Variables
 
-# 
-
 # Configure the following variables in `backend/.env` for local development and in Vercel Environment Variables for cloud deployment.
-
-# 
 
 # ```env
 
 # AI\_PROVIDER=gemini
 
-# 
-
 # GEMINI\_API\_KEY=your\_gemini\_api\_key
 
 # GEMINI\_MODEL=your\_supported\_gemini\_model
-
-# 
 
 # SUPABASE\_URL=your\_supabase\_project\_url
 
@@ -794,13 +604,9 @@
 
 # SUPABASE\_BUCKET=study-documents
 
-# 
-
 # JWT\_SECRET\_KEY=your\_secure\_random\_secret
 
 # ```
-
-# 
 
 # | Variable | Description |
 
@@ -822,11 +628,7 @@
 
 # | `OPENROUTER\_API\_KEY` | Optional credential for the OpenRouter provider. |
 
-# 
-
 # Generate a secure JWT secret using:
-
-# 
 
 # ```bash
 
@@ -834,27 +636,15 @@
 
 # ```
 
-# 
-
 # \*\*Important:\*\* Never expose Gemini API keys, Supabase service credentials, or JWT secrets in frontend code or public repositories.
-
-# 
 
 # \---
 
-# 
-
 # \## 11. Cloud Deployment
-
-# 
 
 # AI Study Assistant is deployed on Vercel using a multi-service architecture, allowing the frontend and backend to operate under a unified application domain.
 
-# 
-
 # \### Deployment Configuration
-
-# 
 
 # | Component | Configuration |
 
@@ -878,11 +668,7 @@
 
 # | Deployment Configuration | `vercel.json` |
 
-# 
-
 # \### Deployment Procedure
-
-# 
 
 # 1\. Import the GitHub repository into Vercel.
 
@@ -898,31 +684,17 @@
 
 # 7\. Verify authentication, document uploads, indexing, and AI response generation.
 
-# 
-
 # Production deployments are configured to trigger automatically when changes are pushed to the production branch.
-
-# 
 
 # \*\*Production URL:\*\* https://ai-study-assistant-v3.vercel.app
 
-# 
-
 # \---
-
-# 
 
 # \## 12. Testing and Quality Assurance
 
-# 
-
 # The application includes automated backend tests and frontend production build validation.
 
-# 
-
 # \### Backend Testing
-
-# 
 
 # ```bash
 
@@ -932,11 +704,7 @@
 
 # ```
 
-# 
-
 # The test suites cover areas including:
-
-# 
 
 # \- Authentication and authorization.
 
@@ -952,11 +720,7 @@
 
 # \- Database integration behavior using test doubles.
 
-# 
-
 # \### Frontend Build Validation
-
-# 
 
 # ```bash
 
@@ -968,15 +732,9 @@
 
 # ```
 
-# 
-
 # \### Dependency Validation
 
-# 
-
 # Backend:
-
-# 
 
 # ```bash
 
@@ -986,11 +744,7 @@
 
 # ```
 
-# 
-
 # Frontend:
-
-# 
 
 # ```bash
 
@@ -998,23 +752,13 @@
 
 # ```
 
-# 
-
 # Production functionality should also be validated through end-to-end testing of registration, login, document upload, indexing, question answering, document deletion, and session persistence.
-
-# 
 
 # \---
 
-# 
-
 # \## 13. Engineering Highlights
 
-# 
-
 # The project demonstrates the practical implementation of:
-
-# 
 
 # \- Full-stack application development.
 
@@ -1038,19 +782,11 @@
 
 # \- Automated testing and dependency auditing.
 
-# 
-
 # The migration from local SQLite and FAISS storage to Supabase PostgreSQL, pgvector, and private cloud storage enables persistent application state without depending on a serverless function's local filesystem.
-
-# 
 
 # \---
 
-# 
-
 # \## 14. Current Limitations
-
-# 
 
 # \- PDF is the currently supported document format.
 
@@ -1066,19 +802,11 @@
 
 # \- Cloud resource consumption is subject to the hosting and AI providers' usage limits.
 
-# 
-
 # \---
-
-# 
 
 # \## 15. Future Roadmap
 
-# 
-
 # Planned enhancements include:
-
-# 
 
 # \- Multi-document question answering.
 
@@ -1100,19 +828,11 @@
 
 # \- Enhanced observability and application performance monitoring.
 
-# 
-
 # \---
-
-# 
 
 # \## 16. Contributing
 
-# 
-
 # Contributions, feature suggestions, and bug reports are welcome.
-
-# 
 
 # 1\. Fork the repository.
 
@@ -1124,19 +844,11 @@
 
 # 5\. Submit a pull request for review.
 
-# 
-
 # Ensure that all contributions follow the existing project architecture, security practices, and coding standards.
-
-# 
 
 # \---
 
-# 
-
 # \## 17. Project Status
-
-# 
 
 # | Component | Status |
 
@@ -1158,19 +870,11 @@
 
 # | Automated Deployment | Configured |
 
-# 
-
 # \---
-
-# 
 
 # \## 18. Acknowledgements
 
-# 
-
 # This project is built using technologies and developer platforms provided by:
-
-# 
 
 # \- Google Gemini
 
@@ -1186,31 +890,16 @@
 
 # \- The open-source developer community
 
-# 
-
 # \---
-
-# 
 
 # \## 19. Usage and Disclaimer
 
-# 
-
 # AI Study Assistant is developed for educational, research, and learning purposes.
-
-# 
 
 # AI-generated content should be used as supplementary learning material and independently verified where accuracy is important. Users should avoid uploading confidential or sensitive documents unless they understand the applicable data processing and storage policies.
 
-# 
-
 # \---
-
-# 
 
 # \*\*AI Study Assistant\*\*
 
-# 
-
 # \*Bridging artificial intelligence and education through intelligent, accessible, and context-aware learning.\*
-
